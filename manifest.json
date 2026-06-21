@@ -1,13 +1,15 @@
 {
     "manifest_version": 3,
-    "name": "Full Page Screenshot",
+    "name": "Full Page Screenshot & Recorder",
     "version": "1.0.0",
-    "description": "Capture full webpage screenshot and download as Image or PDF",
+    "description": "Capture full webpage screenshot and download as Image, PDF or Record Video",
     "permissions": [
         "activeTab",
         "scripting",
         "downloads",
-        "storage"
+        "storage",
+        "tabCapture",
+        "offscreen"
     ],
     "host_permissions": [
         "http://*/*",
