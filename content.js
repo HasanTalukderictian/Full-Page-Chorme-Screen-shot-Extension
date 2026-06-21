@@ -3,10 +3,8 @@
 
     // ============================================
     // jsPDF Library - Built directly into content script
-    // No external files needed! Works offline!
     // ============================================
     (function(global) {
-        // Simple but working jsPDF implementation
         function jsPDF(orientation, unit, format) {
             this.internal = {};
             this.internal.pages = [];
@@ -47,13 +45,11 @@
                 var imgWidth = img.width;
                 var imgHeight = img.height;
 
-                // Remove data:image/png;base64, prefix if present
                 var base64Data = imgData;
                 if (imgData.indexOf(',') !== -1) {
                     base64Data = imgData.split(',')[1];
                 }
 
-                // For JPEG, we need to handle it differently
                 var filter = '/DCTDecode';
                 var colorSpace = '/DeviceRGB';
                 var bitsPerComponent = 8;
@@ -64,54 +60,32 @@
                     filter = '/FlateDecode';
                 }
 
-                // Create PDF with embedded image
                 var pdfContent = '';
-
-                // 1. Header
                 pdfContent += '%PDF-1.4\n';
-
-                // 2. Catalog
                 pdfContent += '1 0 obj\n';
                 pdfContent += '<</Type/Catalog/Pages 2 0 R>>\n';
                 pdfContent += 'endobj\n';
-
-                // 3. Pages
                 pdfContent += '2 0 obj\n';
                 pdfContent += '<</Type/Pages/Kids[3 0 R]/Count 1>>\n';
                 pdfContent += 'endobj\n';
 
-                // 4. Page with image
                 var pdfW = imgWidth;
                 var pdfH = imgHeight;
                 pdfContent += '3 0 obj\n';
                 pdfContent += '<</Type/Page/Parent 2 0 R/MediaBox[0 0 ' + pdfW + ' ' + pdfH + ']/Contents 4 0 R/Resources<</XObject<</I1 5 0 R>>>>>\n';
                 pdfContent += 'endobj\n';
-
-                // 5. Content stream
                 pdfContent += '4 0 obj\n';
                 pdfContent += '<</Length 50>>\n';
                 pdfContent += 'stream\n';
                 pdfContent += 'q\n' + pdfW + ' 0 0 ' + pdfH + ' 0 0 cm\n/I1 Do\nQ\n';
                 pdfContent += 'endstream\n';
                 pdfContent += 'endobj\n';
-
-                // 6. Image data
                 pdfContent += '5 0 obj\n';
                 pdfContent += '<</Type/XObject/Subtype/Image/Width ' + Math.round(imgWidth) + '/Height ' + Math.round(imgHeight) + '/ColorSpace ' + colorSpace + '/BitsPerComponent ' + bitsPerComponent + '/Filter ' + filter + '/Length ' + base64Data.length + '>>\n';
                 pdfContent += 'stream\n';
                 pdfContent += base64Data + '\n';
                 pdfContent += 'endstream\n';
                 pdfContent += 'endobj\n';
-
-                // 7. Cross-reference table
-                var offsets = {
-                    '1': 10,
-                    '2': 57,
-                    '3': 115,
-                    '4': 230,
-                    '5': 320
-                };
-
                 pdfContent += 'xref\n';
                 pdfContent += '0 6\n';
                 pdfContent += '0000000000 65535 f \n';
@@ -120,8 +94,6 @@
                 pdfContent += '0000000115 00000 n \n';
                 pdfContent += '0000000230 00000 n \n';
                 pdfContent += '0000000320 00000 n \n';
-
-                // 8. Trailer
                 pdfContent += 'trailer\n';
                 pdfContent += '<</Size 6/Root 1 0 R>>\n';
                 pdfContent += 'startxref\n';
@@ -138,10 +110,46 @@
             }
         };
 
-        // Expose jsPDF globally
         global.jspdf = { jsPDF: jsPDF };
         console.log('✅ Built-in jsPDF ready');
     })(window);
+
+    // ============================================
+    // Hide fixed/sticky elements temporarily
+    // ============================================
+    function hideFixedElements() {
+        var fixedElements = [];
+        var allElements = document.querySelectorAll('*');
+
+        for (var i = 0; i < allElements.length; i++) {
+            var el = allElements[i];
+            var style = window.getComputedStyle(el);
+            var position = style.position;
+
+            // Check if element is fixed or sticky
+            if (position === 'fixed' || position === 'sticky') {
+                // Don't hide body or html
+                if (el.tagName !== 'BODY' && el.tagName !== 'HTML') {
+                    fixedElements.push({
+                        element: el,
+                        display: el.style.display,
+                        visibility: el.style.visibility
+                    });
+                    el.style.display = 'none';
+                }
+            }
+        }
+
+        return fixedElements;
+    }
+
+    function showFixedElements(elements) {
+        for (var i = 0; i < elements.length; i++) {
+            var item = elements[i];
+            item.element.style.display = item.display || '';
+            item.element.style.visibility = item.visibility || '';
+        }
+    }
 
     chrome.runtime.onMessage.addListener(function(request, sender, sendResponse) {
         if (request.action === 'captureFullPage') {
@@ -153,8 +161,17 @@
     });
 
     async function captureFullPage(format) {
+        var hiddenElements = [];
+
         try {
             console.log('🔍 Starting capture for:', format);
+
+            // Hide fixed/sticky elements before capturing
+            hiddenElements = hideFixedElements();
+            console.log('🔄 Hidden', hiddenElements.length, 'fixed/sticky elements');
+
+            // Wait for render after hiding
+            await new Promise(function(resolve) { setTimeout(resolve, 300); });
 
             var scrollWidth = Math.max(
                 document.documentElement.scrollWidth,
@@ -203,17 +220,13 @@
             console.log('✅ Full image captured');
 
             if (format === 'pdf') {
-                // Use built-in jsPDF
                 if (typeof window.jspdf === 'undefined' || !window.jspdf.jsPDF) {
                     throw new Error('jsPDF library not available');
                 }
 
                 var jsPDF = window.jspdf.jsPDF;
-
-                // Get image as JPEG (better for PDF)
                 var jpegDataUrl = canvas.toDataURL('image/jpeg', 0.95);
 
-                // Calculate PDF dimensions
                 var pdfWidth = canvas.width;
                 var pdfHeight = canvas.height;
 
@@ -223,10 +236,7 @@
                     format: [pdfWidth, pdfHeight]
                 });
 
-                // Add image to PDF
                 pdf.addImage(jpegDataUrl, 'JPEG', 0, 0, pdfWidth, pdfHeight);
-
-                // Get PDF as blob
                 var pdfBlob = pdf.output('blob');
                 console.log('✅ PDF created, size:', pdfBlob.size);
 
@@ -240,6 +250,10 @@
         } catch (error) {
             console.error('❌ Error:', error);
             return { success: false, error: error.message };
+        } finally {
+            // Always show hidden elements back
+            showFixedElements(hiddenElements);
+            console.log('🔄 Restored', hiddenElements.length, 'fixed/sticky elements');
         }
     }
 
