@@ -1,0 +1,22 @@
+{
+    "manifest_version": 3,
+    "name": "Full Page Screenshot",
+    "version": "1.0.0",
+    "description": "Capture full webpage screenshot and download as Image or PDF",
+    "permissions": [
+        "activeTab",
+        "scripting",
+        "downloads",
+        "storage"
+    ],
+    "host_permissions": [
+        "http://*/*",
+        "https://*/*"
+    ],
+    "action": {
+        "default_popup": "popup.html"
+    },
+    "background": {
+        "service_worker": "background.js"
+    }
+}
