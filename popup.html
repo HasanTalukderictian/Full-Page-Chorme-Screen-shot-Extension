@@ -129,16 +129,6 @@
             color: #6c7086;
         }
         
-        .recording-indicator {
-            display: none;
-            color: #f38ba8;
-            font-weight: bold;
-        }
-        
-        .recording-indicator.active {
-            display: inline;
-        }
-        
         #timerDisplay {
             font-size: 48px;
             font-weight: bold;
@@ -158,29 +148,26 @@
 </head>
 
 <body>
-    <h3>📸 Full Page Screenshot</h3>
+    <h3>📸 Screen Capture</h3>
 
-    <!-- Screenshot Section -->
     <button id="captureImage" class="btn-image">
-    🖼️ Download as Image (PNG)
-  </button>
+        🖼️ Full Page Screen Shot
+    </button>
 
     <button id="capturePDF" class="btn-pdf">
-    📄 Download as PDF
-  </button>
+        📄 Download as PDF
+    </button>
 
     <div class="divider"></div>
 
-    <!-- Recording Section -->
     <button id="startRecord" class="btn-record">
-    🎥 Start Recording
-  </button>
+        🎥 Start Screen Recording
+    </button>
 
     <button id="stopRecord" class="btn-stop" style="display:none;">
-    ⏹️ Stop Recording
-  </button>
+        ⏹️ Stop Recording
+    </button>
 
-    <!-- Timer Display -->
     <div id="timerDisplay">3</div>
 
     <div id="status">⏳ Processing...</div>

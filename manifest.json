@@ -3,13 +3,15 @@
     "name": "Full Page Screenshot & Recorder",
     "version": "1.0.0",
     "description": "Capture full webpage screenshot and download as Image, PDF or Record Video",
+    "minimum_chrome_version": "116",
     "permissions": [
         "activeTab",
         "scripting",
         "downloads",
         "storage",
         "tabCapture",
-        "offscreen"
+        "offscreen",
+        "debugger"
     ],
     "host_permissions": [
         "http://*/*",
@@ -20,5 +22,10 @@
     },
     "background": {
         "service_worker": "background.js"
-    }
+    },
+    "content_scripts": [{
+        "matches": ["http://*/*", "https://*/*"],
+        "js": ["content.js"],
+        "run_at": "document_idle"
+    }]
 }
